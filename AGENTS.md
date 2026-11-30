@@ -225,12 +225,10 @@ which is what WoW uses. Nothing has run in the real game yet.
 
 1. **The owner's own macro "f" was not renamed by `/dmakros rename`** (now `/autosetup rename`). Waiting for the
    chat output of that command and the macro's text to find out why.
-2. **CurseForge**: the packager side is verified. BigWigs packager `release.sh` maps interface
-   `16???` to game type `forever`, so `## Interface: 16001` uploads as a Forever file with no
-   extra config. The CurseForge project exists (ID 1842310, already in the TOC). Still
-   waiting for the owner to add the Actions secret `CF_API_KEY` (CurseForge API token) to the
-   GitHub repository https://github.com/kliu451/Auto-Setup (public, `main`). Then tag `v1.7.0`.
-   The release workflow fails early with a clear message if the ID or secret is missing.
+2. **CurseForge**: done. v1.7.0 was released on 2026-11-30 through the workflow (GitHub
+   https://github.com/kliu451/Auto-Setup, CurseForge project 1842310, secret `CF_API_KEY` set;
+   the packager built `AutoSetup-v1.7.0-forever.zip`). New releases: changelog entry, commit, tag.
+   If the project is still in CurseForge moderation, the file shows up once it's approved.
 3. A German reference doc of every macro exists in the owner's Claude chat (claude.ai).
    It matches version 1.6 (layout 2), but agents outside that chat can't read it; this file and the code are
    the source of truth.
