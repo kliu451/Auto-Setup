@@ -1,0 +1,10 @@
+package-as: DruideMakros
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - tests
+  - bodies.txt
+  - README.md

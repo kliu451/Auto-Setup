@@ -1,0 +1,1242 @@
+-- Druide Makros
+-- Creates German mouseover macros (with Elunes Licht where it can crit) for every
+-- druid spell you have learned, and (after /dmakros bars) puts each one in a fixed
+-- slot on the caster, Cat, Prowl, Bear and Moonkin bars plus Action Bars 2 and 3.
+-- New spells are handled automatically after each trainer visit.
+-- Window: click the druid button on the minimap, or /dmakros ui.
+-- Commands: /dmakros, /dmakros ui, /dmakros minimap, /dmakros bars,
+--           /dmakros bars force, /dmakros bars off, /dmakros rename,
+--           /dmakros reset, /dmakros delete, /dmakros help
+
+local PREFIX = "|cffff7d0aDruide Makros:|r "
+local ICON = 134400 -- question mark: lets #showtooltip show the spell's own icon
+local RACIAL = "Elunes Licht"
+
+---------------------------------------------------------------------------
+-- Macro bodies (same text as in the doc)
+---------------------------------------------------------------------------
+
+local HELP = "[@mouseover,help,nodead][help,nodead][@player]"
+local DEAD = "[@mouseover,help,dead][help,dead]"
+local HARM = "[@mouseover,harm,nodead][]"
+
+local function tip(spell) return "#showtooltip " .. spell .. "\n" end
+
+-- Direct heal that can crit: racial in combat, leave form, mouseover heal
+local function heal(spell)
+  return tip(spell) .. "/cast [combat] " .. RACIAL .. "\n/cancelform [form]\n/cast " .. HELP .. " " .. spell
+end
+
+-- Buff, HoT or cleanse on a friend: no racial
+local function help(spell)
+  return tip(spell) .. "/cancelform [form]\n/cast " .. HELP .. " " .. spell
+end
+
+-- Resurrection on a dead friend
+local function dead(spell)
+  return tip(spell) .. "/cancelform [form]\n/cast " .. DEAD .. " " .. spell
+end
+
+-- Ranged damage that can crit: racial whenever you attack a living enemy
+local function nuke(spell)
+  return tip(spell) .. "/cast [@mouseover,harm,nodead][harm,nodead] " .. RACIAL .. "\n/cast " .. HARM .. " " .. spell
+end
+
+-- Like nuke, but first leaves Cat or Bear Form (action bar pages 1-3), so the same
+-- button also works on the Cat and Bear bars. Moonkin Form (page 4) is kept.
+local function nukeAnyForm(spell)
+  return tip(spell) .. "/cast [@mouseover,harm,nodead][harm,nodead] " .. RACIAL
+    .. "\n/cancelform [bonusbar:1/2/3]\n/cast " .. HARM .. " " .. spell
+end
+
+-- Ranged spell on an enemy without the racial (DoT, crowd control, taunt, debuff)
+local function harm(spell)
+  return tip(spell) .. "/cast " .. HARM .. " " .. spell
+end
+
+-- Melee attack that can crit
+local function melee(spell)
+  return tip(spell) .. "/cast [harm,nodead] " .. RACIAL .. "\n/startattack\n/cast " .. spell
+end
+
+-- Melee attack without the racial (bleed)
+local function bleed(spell)
+  return tip(spell) .. "/startattack\n/cast " .. spell
+end
+
+local function plain(spell)
+  return tip(spell) .. "/cast " .. spell
+end
+
+-- Shapeshift form; pressing it again while in the form shifts you back to caster form
+local function form(spell)
+  return tip(spell) .. "/cast " .. spell
+end
+
+local function fixed(text)
+  return function() return text end
+end
+
+---------------------------------------------------------------------------
+-- Macro list, in the order the spells are learned
+-- { level, macro name (max 16 letters), spell that must be in your spellbook,
+--   body builder, optional }
+-- optional = talents and spells that get replaced; never reported as missing
+---------------------------------------------------------------------------
+
+local MACROS = {
+  { 1,  "DM Zorn",         "Zorn",                       nuke },
+  { 1,  "DM HeilBeruehr",  "Heilende Berührung",         heal },
+  { 1,  "DM MalWildnis",   "Mal der Wildnis",            help },
+  { 4,  "DM Mondfeuer",    "Mondfeuer",                  nukeAnyForm },
+  { 4,  "DM Verjuengung",  "Verjüngung",                 help },
+  { 6,  "DM Dornen",       "Dornen",                     help },
+  { 8,  "DM Wucherwurz",   "Wucherwurzeln",              harm },
+  { 10, "DM GriffNatur",   "Griff der Natur",            plain },
+  { 10, "DM Baer",         "Bärengestalt",               form, true },
+  { 10, "DM DemoGebr",     "Demoralisierendes Gebrüll",  plain },
+  { 10, "DM Knurren",      "Knurren",                    harm },
+  { 10, "DM Zermalmen",    "Zermalmen",                  melee },
+  { 12, "DM Wutanfall",    "Wutanfall",                  plain },
+  { 12, "DM Nachwachsen",  "Nachwachsen",                heal },
+  { 12, "DM Wiederbeleb",  "Wiederbelebung",             dead },
+  { 14, "DM Hieb",         "Hieb",                       plain },
+  { 14, "DM VergHeilen",   "Vergiftung heilen",          help },
+  { 16, "DM Wasser",       "Wassergestalt",              form },
+  { 16, "DM Prankenhieb",  "Prankenhieb",                melee },
+  { 18, "DM Feenfeuer",    "Feenfeuer",                  harm },
+  { 18, "DM Winterschlaf", "Winterschlaf",               harm },
+  { 20, "DM Sternenfeuer", "Sternenfeuer",               nuke },
+  { 20, "DM Katze",        "Katzengestalt",              form },
+  { 20, "DM Klaue",        "Klaue",                      melee },
+  { 20, "DM Schleichen",   "Schleichen",
+    fixed("#showtooltip Schleichen\n/cast !Katzengestalt\n/cast [nostealth] Schleichen") },
+  { 20, "DM Zerfetzen",    "Zerfetzen",                  bleed },
+  { 20, "DM Schreddern",   "Schreddern",                 melee },
+  { 20, "DM Wiedergeburt", "Wiedergeburt",               dead },
+  { 20, "DM WildeAttacke", "Wilde Attacke",              plain, true },
+  { 22, "DM TierBesaenft", "Tier besänftigen",           harm },
+  { 24, "DM WilderBiss",   "Wilder Biss",                melee },
+  { 24, "DM Krallenhieb",  "Krallenhieb",                melee },
+  { 24, "DM FluchAufheb",  "Fluch aufheben",             help },
+  { 25, "DM Insekten",     "Insektenschwarm",            harm, true },
+  { 25, "DM Aufschlitzen", "Aufschlitzen",               melee, true },
+  { 25, "DM RascheHeil",   "Rasche Heilung",             heal, true },
+  { 26, "DM Spurt",        "Spurt",
+    fixed("#showtooltip Spurt\n/cast !Katzengestalt\n/cast Spurt") },
+  { 26, "DM VergAufheben", "Vergiftung aufheben",        help },
+  { 28, "DM HerausGebr",   "Herausforderndes Gebrüll",   plain },
+  { 28, "DM Ducken",       "Ducken",                     plain },
+  { 30, "DM Reise",        "Reisegestalt",               form },
+  { 30, "DM Gelassenh",    "Gelassenheit",
+    fixed("#showtooltip Gelassenheit\n/cancelform [form]\n/cast Gelassenheit") },
+  { 30, "DM SchnellNatur", "Schnelligkeit der Natur",
+    fixed("#showtooltip Heilende Berührung\n/cast [combat] Elunes Licht\n/cancelform [form]\n"
+      .. "/cast Schnelligkeit der Natur\n/cast " .. HELP .. " Heilende Berührung"), true },
+  { 32, "DM Verheeren",    "Verheeren",
+    fixed("#showtooltip Verheeren\n/cast [harm,nodead] Elunes Licht\n/cast Verheeren") },
+  { 36, "DM RasendeRegen", "Rasende Regeneration",       plain },
+  { 36, "DM Anspringen",   "Anspringen",                 plain },
+  { 40, "DM Hurrikan",     "Hurrikan",                   plain },
+  { 40, "DM Terrorbaer",   "Terrorbärengestalt",         form },
+  { 40, "DM Anregen",      "Anregen",                    help },
+  { 40, "DM Mondkin",      "Mondkingestalt",             form, true },
+  { 40, "DM Wildwuchs",    "Wildwuchs",                  help, true },
+  { 40, "DM UrtBiss",      "Urtümlicher Biss",           melee, true },
+  { 44, "DM Baumrinde",    "Baumrinde",                  plain },
+  { 50, "DM GabeWildnis",  "Gabe der Wildnis",           help },
+}
+
+---------------------------------------------------------------------------
+-- Action bar layout: macro name -> action slots
+--   1-12    Action Bar 1, caster form      109-120 Action Bar 1, Moonkin Form
+--   73-84   Action Bar 1, Cat Form         85-96   Action Bar 1, Cat Form + Prowl
+--   97-108  Action Bar 1, Bear Form
+--   61-72   Action Bar 2 (heals, cleanses, resurrections; same in every form)
+--   49-60   Action Bar 3 (buffs, forms; same in every form)
+-- replaces = an older macro of ours that this one takes the slot from
+---------------------------------------------------------------------------
+
+-- Layout 2: no button appears twice on the bars you see at the same time.
+-- Buttons 10-12 of Action Bar 1 are shortcuts that work in every form:
+-- Mondfeuer, Verjüngung and Nachwachsen in Cat and Bear Form (the macros leave
+-- the form first), the three heals in caster and Moonkin Form.
+-- Forms are not placed: the game's stance bar already has them.
+local LAYOUT_VERSION = 2
+local LAYOUT = {
+  -- Bar 1 caster (1-12) and Moonkin (109-120)
+  ["DM Zorn"]         = { 1, 109 },
+  ["DM Mondfeuer"]    = { 2, 110, 82, 94, 106 }, -- + button 10 on Cat, Prowl and Bear bars
+  ["DM Sternenfeuer"] = { 3, 111 },
+  ["DM Insekten"]     = { 4, 112 },
+  ["DM Hurrikan"]     = { 5, 113 },
+  ["DM Feenfeuer"]    = { 6, 114 },
+  ["DM Wucherwurz"]   = { 7, 115 },
+  ["DM Winterschlaf"] = { 8, 116 },
+  ["DM TierBesaenft"] = { 9, 117 },
+  ["DM HeilBeruehr"]  = { 10, 118 },
+  ["DM Verjuengung"]  = { 11, 119, 83, 95, 107 }, -- button 11 in every form
+  ["DM Nachwachsen"]  = { 12, 120, 84, 96, 108 }, -- button 12 in every form
+  -- Bar 1 Cat Form (73-84) and Cat Form + Prowl (85-96)
+  ["DM Klaue"]        = { 73, 85 },
+  ["DM Schreddern"]   = { 74, 86 },
+  ["DM Krallenhieb"]  = { 75, 87 },
+  ["DM Zerfetzen"]    = { 76, 88 },
+  ["DM WilderBiss"]   = { 77, 89 },
+  ["DM UrtBiss"]      = { 78, 90 },
+  ["DM Verheeren"]    = { 79, 91 },
+  ["DM Anspringen"]   = { 80, 92 },
+  ["DM Schleichen"]   = { 81, 93 },
+  -- Bar 1 Bear Form (97-108)
+  ["DM Zermalmen"]    = { 97 },
+  ["DM Prankenhieb"]  = { 98 },
+  ["DM Aufschlitzen"] = { 99 },
+  ["DM Knurren"]      = { 100 },
+  ["DM DemoGebr"]     = { 101 },
+  ["DM Hieb"]         = { 102 },
+  ["DM WildeAttacke"] = { 103 },
+  ["DM Wutanfall"]    = { 104 },
+  ["DM RasendeRegen"] = { 105 },
+  -- Bar 2 (61-72, same in every form): heals, cleanses, resurrections
+  ["DM RascheHeil"]   = { 61 },
+  ["DM Wildwuchs"]    = { 62 },
+  ["DM SchnellNatur"] = { 63 },
+  ["DM Gelassenh"]    = { 64 },
+  ["DM Anregen"]      = { 65 },
+  ["DM Wiedergeburt"] = { 66 },
+  ["DM Wiederbeleb"]  = { 67 },
+  ["DM VergHeilen"]   = { 68 },
+  ["DM VergAufheben"] = { 68, replaces = { "DM VergHeilen" } },
+  ["DM FluchAufheb"]  = { 69 },
+  -- Bar 3 (49-60, same in every form): buffs and utility
+  ["DM MalWildnis"]   = { 49 },
+  ["DM GabeWildnis"]  = { 50 },
+  ["DM Dornen"]       = { 51 },
+  ["DM GriffNatur"]   = { 52 },
+  ["DM Baumrinde"]    = { 53 },
+  ["DM Spurt"]        = { 54 },
+  ["DM Ducken"]       = { 55 },
+  ["DM HerausGebr"]   = { 56 },
+}
+
+-- Layout 1 (versions 1.1-1.5), used once to move existing buttons to layout 2
+local OLD_LAYOUT = {
+  ["DM HeilBeruehr"] = { 10, 61 }, ["DM Verjuengung"] = { 11, 62 }, ["DM Nachwachsen"] = { 12, 63 },
+  ["DM RascheHeil"] = { 64 }, ["DM Wildwuchs"] = { 65 }, ["DM SchnellNatur"] = { 66 },
+  ["DM Gelassenh"] = { 67 }, ["DM Anregen"] = { 68 }, ["DM Wiedergeburt"] = { 69 },
+  ["DM Wiederbeleb"] = { 70 }, ["DM VergHeilen"] = { 71 }, ["DM VergAufheben"] = { 71 },
+  ["DM FluchAufheb"] = { 72 }, ["DM Spurt"] = { 82, 94 }, ["DM Ducken"] = { 83, 95 },
+  ["DM HerausGebr"] = { 106 }, ["DM Baer"] = { 54 }, ["DM Terrorbaer"] = { 54 },
+  ["DM Katze"] = { 55 }, ["DM Mondkin"] = { 56 }, ["DM Reise"] = { 57 }, ["DM Wasser"] = { 58 },
+  ["DM Mondfeuer"] = { 2, 110 },
+}
+
+-- Earlier default texts, upgraded automatically when you haven't edited them
+local OLD_BODIES = {
+  ["DM Mondfeuer"] = { "#showtooltip Mondfeuer\n/cast [@mouseover,harm,nodead][harm,nodead] Elunes Licht\n"
+    .. "/cast [@mouseover,harm,nodead][] Mondfeuer" },
+}
+for _, entry in ipairs(MACROS) do
+  if entry[4] == form then -- forms had "!" before version 1.2
+    OLD_BODIES[entry[2]] = { "#showtooltip " .. entry[3] .. "\n/cast !" .. entry[3] }
+  end
+end
+
+-- Spells this addon manages: a plain copy of one of these in a reserved slot
+-- gets swapped for the macro version
+local MANAGED_SPELLS = {}
+for _, entry in ipairs(MACROS) do MANAGED_SPELLS[entry[3]] = true end
+
+---------------------------------------------------------------------------
+-- Macro names: each macro is named after its spell. The game allows 16
+-- characters, so these few are shortened. (The "DM ..." keys above are only
+-- internal ids; macros from version 1.0-1.2 with those names get renamed.)
+---------------------------------------------------------------------------
+
+local SHORT_NAMES = {
+  ["DM HeilBeruehr"]  = "Heil. Berührung",   -- Heilende Berührung
+  ["DM DemoGebr"]     = "Demo. Gebrüll",     -- Demoralisierendes Gebrüll
+  ["DM VergHeilen"]   = "Vergiftung heil.",  -- Vergiftung heilen
+  ["DM TierBesaenft"] = "Tier besänftig.",   -- Tier besänftigen
+  ["DM VergAufheben"] = "Vergiftung aufh.",  -- Vergiftung aufheben
+  ["DM HerausGebr"]   = "Heraus. Gebrüll",   -- Herausforderndes Gebrüll
+  ["DM SchnellNatur"] = "Schnelligkeit",     -- Schnelligkeit der Natur + Heilende Berührung
+  ["DM RasendeRegen"] = "Rasende Regen.",    -- Rasende Regeneration
+  ["DM Terrorbaer"]   = "Terrorbär",         -- Terrorbärengestalt
+  ["DM UrtBiss"]      = "Urtüml. Biss",      -- Urtümlicher Biss
+}
+
+local NAME = {} -- internal id -> macro name in the game
+for _, entry in ipairs(MACROS) do
+  NAME[entry[2]] = SHORT_NAMES[entry[2]] or entry[3]
+end
+
+---------------------------------------------------------------------------
+-- Helpers
+---------------------------------------------------------------------------
+
+local function Print(msg)
+  DEFAULT_CHAT_FRAME:AddMessage(PREFIX .. msg)
+end
+
+local function IsDruid()
+  local _, class = UnitClass("player")
+  return class == "DRUID"
+end
+
+-- Names of every spell in your spellbook (modern API first, Classic API as fallback)
+local function KnownSpells()
+  local known = {}
+  if C_SpellBook and C_SpellBook.GetNumSpellBookSkillLines then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0
+    for line = 1, C_SpellBook.GetNumSpellBookSkillLines() do
+      local info = C_SpellBook.GetSpellBookSkillLineInfo(line)
+      if info then
+        for slot = info.itemIndexOffset + 1, info.itemIndexOffset + info.numSpellBookItems do
+          local name = C_SpellBook.GetSpellBookItemName(slot, bank)
+          if name then known[name] = true end
+        end
+      end
+    end
+  elseif GetNumSpellTabs then
+    for tab = 1, GetNumSpellTabs() do
+      local _, _, offset, count = GetSpellTabInfo(tab)
+      for slot = offset + 1, offset + count do
+        local name = GetSpellBookItemName(slot, BOOKTYPE_SPELL or "spell")
+        if name then known[name] = true end
+      end
+    end
+  end
+  return known
+end
+
+local function FreeSlots()
+  local numGlobal, numChar = GetNumMacros()
+  local maxGlobal = MAX_ACCOUNT_MACROS or 120
+  local maxChar = MAX_CHARACTER_MACROS or 18
+  return maxGlobal - numGlobal, maxChar - numChar
+end
+
+local pendingAfterCombat = false
+local db -- DruideMakrosCharDB (per character), set at login
+local Dedupe, MigrateLayout -- defined further down
+
+---------------------------------------------------------------------------
+-- Create missing macros (and with overwrite, reset changed ones)
+---------------------------------------------------------------------------
+
+local function Sync(verbose, overwrite)
+  if not IsDruid() then
+    if verbose then Print("This character is not a druid, so nothing was created.") end
+    return
+  end
+  if InCombatLockdown() then
+    pendingAfterCombat = true
+    if verbose then Print("In combat. The macros will be set up when combat ends.") end
+    return
+  end
+
+  local known = KnownSpells()
+  local level = UnitLevel("player") or 1
+  local created, updated, upgraded, noRoom, failed = {}, 0, 0, {}, {}
+  local missing = {}
+
+  -- Rename macros from older versions ("DM Zorn" -> "Zorn"); bar buttons follow the macro
+  local renamed = 0
+  for _, entry in ipairs(MACROS) do
+    local id, name = entry[2], NAME[entry[2]]
+    local oldIndex = GetMacroIndexByName(id)
+    if oldIndex and oldIndex > 0 and GetMacroIndexByName(name) == 0 then
+      local _, icon, oldBody = GetMacroInfo(oldIndex)
+      local ok = pcall(EditMacro, oldIndex, name, icon or ICON, oldBody)
+      if ok and GetMacroIndexByName(name) > 0 then renamed = renamed + 1 end
+    end
+  end
+  if renamed > 0 then Print("Renamed " .. renamed .. " macro(s) to their spell names.") end
+
+  for _, entry in ipairs(MACROS) do
+    local reqLevel, spell, build, optional = entry[1], entry[3], entry[4], entry[5]
+    local name = NAME[entry[2]]
+    if known[spell] then
+      local body = build(spell)
+      local index = GetMacroIndexByName(name)
+      if index and index > 0 then
+        local _, icon, oldBody = GetMacroInfo(index)
+        oldBody = (oldBody or ""):gsub("%s+$", "")
+        local outdated = false
+        for _, old in ipairs(OLD_BODIES[entry[2]] or {}) do
+          if oldBody == old then outdated = true end
+        end
+        if (overwrite or outdated) and oldBody ~= body then
+          local ok = pcall(EditMacro, index, name, icon or ICON, body)
+          if not ok then
+            failed[#failed + 1] = name
+          elseif overwrite then
+            updated = updated + 1
+          else
+            upgraded = upgraded + 1
+          end
+        end
+      else
+        local freeGlobal, freeChar = FreeSlots()
+        local perCharacter
+        if freeChar > 0 then
+          perCharacter = true
+        elseif freeGlobal > 0 then
+          perCharacter = false
+        end
+        if perCharacter == nil then
+          noRoom[#noRoom + 1] = name
+        else
+          local ok = pcall(CreateMacro, name, ICON, body, perCharacter)
+          if ok and GetMacroIndexByName(name) > 0 then
+            created[#created + 1] = spell
+          else
+            failed[#failed + 1] = name
+          end
+        end
+      end
+    elseif not optional and level >= reqLevel then
+      missing[#missing + 1] = spell
+    end
+  end
+
+  if #created > 0 then
+    local hint = (db and db.barsEnabled) and "" or " Open /m to drag them onto your bars, or type /dmakros bars."
+    Print(#created .. " new macro(s): " .. table.concat(created, ", ") .. "." .. hint)
+  end
+  if updated > 0 then
+    Print(updated .. " macro(s) reset to the default text.")
+  end
+  if upgraded > 0 then
+    Print(upgraded .. " macro(s) you hadn't edited were updated to the new text.")
+  end
+  if #noRoom > 0 then
+    Print("|cffff4040No free macro slots|r for: " .. table.concat(noRoom, ", ") .. ". Delete some macros and type /dmakros.")
+  end
+  if #failed > 0 then
+    Print("|cffff4040Could not save|r: " .. table.concat(failed, ", ") .. ".")
+  end
+  if verbose then
+    if #created == 0 and updated == 0 and #noRoom == 0 and #failed == 0 then
+      Print("All macros for the spells you know are already there.")
+    end
+    if #missing > 0 then
+      Print("Not in your spellbook yet (visit the trainer, or the German name differs): "
+        .. table.concat(missing, ", "))
+    end
+  end
+end
+
+local function DeleteAll()
+  if InCombatLockdown() then
+    Print("Can't delete macros in combat.")
+    return
+  end
+  local count = 0
+  for _, entry in ipairs(MACROS) do
+    for _, name in ipairs({ NAME[entry[2]], entry[2] }) do -- current and pre-1.3 name
+      local index = GetMacroIndexByName(name)
+      if index and index > 0 then
+        DeleteMacro(index)
+        count = count + 1
+      end
+    end
+  end
+  if db then db.placed = {} end
+  Print(count .. " macro(s) deleted.")
+end
+
+---------------------------------------------------------------------------
+-- Action bar placement
+---------------------------------------------------------------------------
+
+local function SlotLabel(slot)
+  local n = (slot - 1) % 12 + 1
+  if slot <= 12 then return "Bar 1 button " .. n
+  elseif slot >= 25 and slot <= 36 then return "Bar 4 button " .. n
+  elseif slot >= 37 and slot <= 48 then return "Bar 5 button " .. n
+  elseif slot >= 49 and slot <= 60 then return "Bar 3 button " .. n
+  elseif slot >= 61 and slot <= 72 then return "Bar 2 button " .. n
+  elseif slot >= 73 and slot <= 84 then return "Cat bar button " .. n
+  elseif slot >= 85 and slot <= 96 then return "Prowl bar button " .. n
+  elseif slot >= 97 and slot <= 108 then return "Bear bar button " .. n
+  elseif slot >= 109 and slot <= 120 then return "Moonkin bar button " .. n
+  end
+  return "slot " .. slot
+end
+
+local function SpellNameFromID(id)
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+  if GetSpellInfo then return (GetSpellInfo(id)) end
+end
+
+-- What sits in a slot: nil (empty), "macro" + name, "spell" + name, or another type
+local function SlotContent(slot)
+  local has = HasAction or (C_ActionBar and C_ActionBar.HasAction)
+  if not has(slot) then return nil end
+  local actionType, id = GetActionInfo(slot)
+  if actionType == "macro" then return "macro", GetActionText(slot) end
+  if actionType == "spell" then return "spell", SpellNameFromID(id) end
+  return actionType or "something", nil
+end
+
+-- true = may place, "same" = already there, false + holder = something of yours
+-- id = internal id, layout = its LAYOUT entry
+local function SlotFree(slot, id, layout)
+  local kind, what = SlotContent(slot)
+  if kind == nil then return true end
+  if kind == "macro" then
+    if what == NAME[id] then return "same" end
+    if what == id then return true end -- this macro under its pre-1.3 name
+    if layout.replaces then
+      for _, old in ipairs(layout.replaces) do
+        if what == NAME[old] or what == old then return true end
+      end
+    end
+    return false, what or "a macro"
+  end
+  if kind == "spell" and what and MANAGED_SPELLS[what] then return true end
+  return false, what or kind
+end
+
+local function PutMacro(name, slot)
+  if GetCursorInfo() then return false end -- don't drop what you're holding
+  local ok = pcall(function()
+    PickupMacro(name)
+    PlaceAction(slot)
+    ClearCursor()
+  end)
+  if not ok then ClearCursor() end
+  return ok
+end
+
+local function PlaceAll(explicit, force)
+  if not IsDruid() or not db then return end
+  if InCombatLockdown() then
+    pendingAfterCombat = true
+    if explicit then Print("In combat. Your bars will be set up when combat ends.") end
+    return
+  end
+
+  local known = KnownSpells()
+  local usable = {}
+  for _, entry in ipairs(MACROS) do
+    if known[entry[3]] and GetMacroIndexByName(NAME[entry[2]]) > 0 then usable[entry[2]] = true end
+  end
+  -- An older macro whose successor you know (Vergiftung heilen -> aufheben, Bär -> Terrorbär)
+  local superseded = {}
+  for id, layout in pairs(LAYOUT) do
+    if usable[id] and layout.replaces then
+      for _, old in ipairs(layout.replaces) do superseded[old] = true end
+    end
+  end
+
+  local placed, taken, busyCursor = 0, {}, false
+  for _, entry in ipairs(MACROS) do
+    local id = entry[2]
+    local layout = LAYOUT[id]
+    if layout and usable[id] and not superseded[id] and (explicit or not db.placed[id]) then
+      local done = true
+      for _, slot in ipairs(layout) do
+        local free, holder = SlotFree(slot, id, layout)
+        if free == false and force then free = true end
+        if free == true then
+          if PutMacro(NAME[id], slot) then
+            placed = placed + 1
+          else
+            done, busyCursor = false, true
+          end
+        elseif free == false then
+          taken[#taken + 1] = SlotLabel(slot) .. " (" .. tostring(holder) .. ")"
+        end
+      end
+      if done then db.placed[id] = true end
+    end
+  end
+
+  if placed > 0 then Print("Put " .. placed .. " macro button(s) on your action bars.") end
+  if #taken > 0 then
+    Print("Left alone because something of yours is there: " .. table.concat(taken, ", ")
+      .. ". Use /dmakros bars force to overwrite those slots.")
+  end
+  if busyCursor then Print("You were holding something on the cursor, so some buttons wait until next time.") end
+  if explicit and placed == 0 and #taken == 0 and not busyCursor then
+    Print("Your bars already have every macro for the spells you know.")
+  end
+end
+
+-- Stop the game from dropping plain spell copies onto your bars when you learn a spell
+local function StopAutoPush()
+  if not GetCVar then return end
+  local ok, value = pcall(GetCVar, "AutoPushSpellToActionBar")
+  if ok and value ~= nil and value ~= "0" then
+    if db.autoPushWas == nil then db.autoPushWas = value end
+    pcall(SetCVar, "AutoPushSpellToActionBar", "0")
+  end
+end
+
+local function ReportRemoved(removed, what)
+  if #removed > 0 then
+    Print("Removed " .. #removed .. " " .. what .. ": " .. table.concat(removed, ", ") .. ".")
+  end
+end
+
+local function EnableBars(force)
+  db.barsEnabled = true
+  StopAutoPush()
+  if (db.layoutVersion or 1) < LAYOUT_VERSION then MigrateLayout() end
+  Sync(true, false)
+  PlaceAll(true, force)
+  ReportRemoved(Dedupe(false), "plain spell button(s) whose macro is already on your bars")
+  Print("Auto-placing is on for this character. Turn on Action Bar 2 and 3 in the game options to see heals, buffs and forms.")
+end
+
+local function DisableBars()
+  db.barsEnabled = false
+  if db.autoPushWas ~= nil then
+    pcall(SetCVar, "AutoPushSpellToActionBar", db.autoPushWas)
+    db.autoPushWas = nil
+  end
+  Print("Auto-placing is off. Your bars stay as they are.")
+end
+
+---------------------------------------------------------------------------
+-- /dmakros rename: give your own macros (e.g. one called "f") the name of
+-- the spell they cast. Your macro's text stays; if the addon already made a
+-- macro for that spell, the addon's copy is deleted and yours takes its buttons.
+---------------------------------------------------------------------------
+
+local SPELL_TO_ID = {}
+for _, entry in ipairs(MACROS) do SPELL_TO_ID[entry[3]] = entry[2] end
+
+local OUR_NAMES = {}
+for id, name in pairs(NAME) do OUR_NAMES[id], OUR_NAMES[name] = true, true end
+
+local FORMS = {
+  ["Bärengestalt"] = true, ["Terrorbärengestalt"] = true, ["Katzengestalt"] = true,
+  ["Wassergestalt"] = true, ["Reisegestalt"] = true, ["Mondkingestalt"] = true,
+}
+
+local MACRO_COMMANDS = {
+  ["#showtooltip"] = true, ["/cast"] = true, ["/use"] = true,
+  ["/castsequence"] = true, ["/castrandom"] = true,
+}
+
+-- Druid spells a macro casts (in order) and the spell named after #showtooltip
+local function SpellsInBody(body)
+  local order, found, tooltip = {}, {}, nil
+  for line in (body .. "\n"):gmatch("([^\n]*)\n") do
+    local cmd, rest = line:match("^%s*([#/]%S+)%s*(.*)$")
+    if cmd and MACRO_COMMANDS[cmd:lower()] then
+      rest = rest:gsub("%b[]", ""):gsub("reset=%S+", "")
+      for part in rest:gmatch("[^;,]+") do
+        local spell = part:gsub("^%s*!?", ""):gsub("%(.-%)%s*$", ""):match("^%s*(.-)%s*$")
+        if SPELL_TO_ID[spell] then
+          if cmd:lower() == "#showtooltip" then
+            tooltip = spell
+          elseif not found[spell] then
+            found[spell] = true
+            order[#order + 1] = spell
+          end
+        end
+      end
+    end
+  end
+  return order, found, tooltip
+end
+
+-- Which spell the macro is "for"; nil + candidates when it can't tell
+local function PickSpell(order, found, tooltip)
+  if found["Schnelligkeit der Natur"] then return "Schnelligkeit der Natur" end
+  local cands = {}
+  for _, spell in ipairs(order) do
+    if not FORMS[spell] then cands[#cands + 1] = spell end -- "/cast !Katzengestalt" is only a helper line
+  end
+  if #cands == 0 then cands = order end
+  if #cands == 1 then return cands[1] end
+  if tooltip then
+    for _, spell in ipairs(cands) do if spell == tooltip then return spell end end
+    if #cands == 0 then return tooltip end
+  end
+  return nil, cands
+end
+
+-- Account macros are 1-120, character macros come after; scan generously
+local MAX_MACRO_INDEX = (MAX_ACCOUNT_MACROS or 120) + math.max(MAX_CHARACTER_MACROS or 0, 30)
+
+local function AllMacros()
+  local list = {}
+  for index = 1, MAX_MACRO_INDEX do
+    local name, icon, body = GetMacroInfo(index)
+    if name then list[#list + 1] = { name = name, icon = icon, body = body or "" } end
+  end
+  return list
+end
+
+local function FindMacro(name, body)
+  for index = 1, MAX_MACRO_INDEX do
+    local n, _, b = GetMacroInfo(index)
+    if n == name and (b or "") == body then return index end
+  end
+end
+
+local function MacroSlots(name)
+  local list = {}
+  for slot = 1, 120 do
+    local kind, what = SlotContent(slot)
+    if kind == "macro" and what == name then list[#list + 1] = slot end
+  end
+  return list
+end
+
+local function RenameOwn()
+  if not IsDruid() then return end
+  if InCombatLockdown() then
+    Print("Can't rename macros in combat. Try again after the fight.")
+    return
+  end
+  local claimed, renamed, unclear = {}, {}, {}
+  for _, m in ipairs(AllMacros()) do
+    if not OUR_NAMES[m.name] then
+      local order, found, tooltip = SpellsInBody(m.body)
+      if #order > 0 or tooltip then
+        local spell, cands = PickSpell(order, found, tooltip)
+        local id = spell and SPELL_TO_ID[spell]
+        if not id then
+          unclear[#unclear + 1] = m.name .. " (casts " .. table.concat(cands, ", ") .. ")"
+        elseif claimed[id] then
+          unclear[#unclear + 1] = m.name .. " (another macro of yours is already " .. NAME[id] .. ")"
+        else
+          claimed[id] = true
+          local target = NAME[id]
+          local buttons = {}
+          local ourIndex = GetMacroIndexByName(target)
+          if ourIndex > 0 then
+            buttons = MacroSlots(target) -- the addon's copy: yours takes over its buttons
+            DeleteMacro(ourIndex)
+          end
+          local index = FindMacro(m.name, m.body)
+          if index and pcall(EditMacro, index, target, m.icon or ICON, m.body) then
+            renamed[#renamed + 1] = m.name .. " -> " .. target
+            for _, slot in ipairs(buttons) do PutMacro(target, slot) end
+            -- Already on a bar somewhere: don't add a second button in the addon's layout
+            if db and #MacroSlots(target) > 0 then db.placed[id] = true end
+          end
+        end
+      end
+    end
+  end
+  if #renamed > 0 then
+    Print("Renamed " .. #renamed .. " of your macros: " .. table.concat(renamed, ", ") .. ".")
+  else
+    Print("None of your own macros needed a new name.")
+  end
+  if #unclear > 0 then
+    Print("Not renamed, rename these yourself: " .. table.concat(unclear, "; ") .. ".")
+  end
+end
+
+---------------------------------------------------------------------------
+-- Duplicate buttons
+-- Action Bar 1 shows a different page per form; Action Bars 2-5 (slots 25-72)
+-- are the same in every form. A button is a duplicate only if, in every form
+-- where you can see it, the addon's macro for that spell is on another button
+-- you can see too. Copies that are the only way to cast a spell in some form stay.
+---------------------------------------------------------------------------
+
+local PAGES = { { 1, 12 }, { 73, 84 }, { 85, 96 }, { 97, 108 }, { 109, 120 } } -- caster, Cat, Prowl, Bear, Moonkin
+
+local function IsShared(slot) return slot >= 25 and slot <= 72 end
+local function PageOf(slot)
+  for page, range in ipairs(PAGES) do
+    if slot >= range[1] and slot <= range[2] then return page end
+  end
+end
+local function VisibleOn(slot, page) return IsShared(slot) or PageOf(slot) == page end
+
+local function RemoveAction(slot)
+  if GetCursorInfo() then return false end
+  local ok = pcall(function()
+    PickupAction(slot)
+    ClearCursor()
+  end)
+  if not ok then ClearCursor() end
+  return ok
+end
+
+local MACRO_TO_ID, SPELL_OF = {}, {}
+for id, name in pairs(NAME) do MACRO_TO_ID[name], MACRO_TO_ID[id] = id, id end
+for _, entry in ipairs(MACROS) do SPELL_OF[entry[2]] = entry[3] end
+
+-- macros = false: only plain spells; true: also extra copies of the addon's macros
+Dedupe = function(macros)
+  if not IsDruid() or InCombatLockdown() or GetCursorInfo() then return {} end
+  local copies = {}
+  for slot = 1, 120 do
+    if IsShared(slot) or PageOf(slot) then
+      local kind, what = SlotContent(slot)
+      local id
+      if kind == "macro" and what then id = MACRO_TO_ID[what]
+      elseif kind == "spell" and what then id = SPELL_TO_ID[what] end
+      if id and not FORMS[SPELL_OF[id]] then
+        local inLayout = false
+        if kind == "macro" and what == NAME[id] then
+          for _, s in ipairs(LAYOUT[id] or {}) do
+            if s == slot then inLayout = true end
+          end
+        end
+        copies[id] = copies[id] or {}
+        table.insert(copies[id], { slot = slot, kind = inLayout and "layout" or kind })
+      end
+    end
+  end
+
+  local removed = {}
+  for id, list in pairs(copies) do
+    if #list > 1 then
+      local candidates = {}
+      for _, c in ipairs(list) do
+        if c.kind == "spell" then candidates[#candidates + 1] = c end
+      end
+      if macros then
+        for i = #list, 1, -1 do
+          if list[i].kind == "macro" then candidates[#candidates + 1] = list[i] end
+        end
+      end
+      for _, c in ipairs(candidates) do
+        local redundant
+        if c.kind == "spell" then
+          -- A plain spell next to its macro adds nothing: the macro does the same
+          -- and more, and Cat/Bear abilities can't be cast from the caster bar anyway
+          redundant = false
+          for _, other in ipairs(list) do
+            if other.kind ~= "spell" and not other.gone then redundant = true end
+          end
+        else
+          -- An extra macro copy goes only if every form that shows it shows another copy too
+          redundant = true
+          local pages = IsShared(c.slot) and { 1, 2, 3, 4, 5 } or { PageOf(c.slot) }
+          for _, page in ipairs(pages) do
+            local covered = false
+            for _, other in ipairs(list) do
+              if other ~= c and not other.gone and other.kind ~= "spell" and VisibleOn(other.slot, page) then
+                covered = true
+                break
+              end
+            end
+            if not covered then redundant = false break end
+          end
+        end
+        if redundant and RemoveAction(c.slot) then
+          c.gone = true
+          removed[#removed + 1] = SlotLabel(c.slot) .. " (" .. NAME[id] .. ")"
+        end
+      end
+    end
+  end
+  return removed
+end
+
+-- One-time move from layout 1 (versions 1.1-1.5) to layout 2
+MigrateLayout = function()
+  if not db or not db.barsEnabled or (db.layoutVersion or 1) >= LAYOUT_VERSION then return end
+  if InCombatLockdown() or GetCursorInfo() then
+    pendingAfterCombat = true
+    return
+  end
+  local moved = 0
+  for id, oldSlots in pairs(OLD_LAYOUT) do
+    local keep = {}
+    for _, s in ipairs(LAYOUT[id] or {}) do keep[s] = true end
+    for _, slot in ipairs(oldSlots) do
+      local kind, what = SlotContent(slot)
+      if kind == "macro" and (what == NAME[id] or what == id) and not keep[slot] then
+        if RemoveAction(slot) then moved = moved + 1 end
+      end
+    end
+    db.placed[id] = nil -- placed again in its new spot
+  end
+  db.layoutVersion = LAYOUT_VERSION
+  PlaceAll(false, false)
+  local removed = Dedupe(true)
+  if moved > 0 then
+    Print("Moved your bars to the new layout: buttons 10-12 now hold Mondfeuer (or Heilende Berührung), "
+      .. "Verjüngung and Nachwachsen in every form, and forms are left to the stance bar.")
+  end
+  ReportRemoved(removed, "duplicate button(s)")
+end
+
+---------------------------------------------------------------------------
+-- Window and minimap button
+---------------------------------------------------------------------------
+
+local store -- DruideMakrosDB (account-wide): minimap button position and visibility
+local window, listRows, RefreshWindow
+local atan2 = math.atan2 or math.atan
+
+local function Confirm(text, onYes)
+  if not (StaticPopupDialogs and StaticPopup_Show) then onYes() return end
+  if not StaticPopupDialogs["DRUIDEMAKROS_CONFIRM"] then
+    StaticPopupDialogs["DRUIDEMAKROS_CONFIRM"] = {
+      text = "%s", button1 = YES or "Yes", button2 = NO or "No",
+      OnAccept = function(_, data) if data then data() end end,
+      timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
+  end
+  StaticPopup_Show("DRUIDEMAKROS_CONFIRM", text, nil, onYes)
+end
+
+local function OpenMacroWindow()
+  if ShowMacroFrame then
+    ShowMacroFrame()
+  else
+    local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+    if load then pcall(load, "Blizzard_MacroUI") end
+    if MacroFrame and ShowUIPanel then ShowUIPanel(MacroFrame) end
+  end
+end
+
+local function EntryStatus(entry, known, level)
+  local name = NAME[entry[2]]
+  if FORMS[entry[3]] and known[entry[3]] then return "|cff80c0ffon the stance bar|r" end
+  if not known[entry[3]] then
+    if level < entry[1] then return "|cff808080from level " .. entry[1] .. "|r" end
+    if entry[5] then return "|cff808080talent / replaced|r" end
+    return "|cffff6060not in spellbook|r"
+  end
+  if GetMacroIndexByName(name) == 0 then return "|cffff8000no macro yet|r" end
+  if #MacroSlots(name) > 0 then return "|cff40ff40on your bars|r" end
+  return "|cffffff00macro, not on a bar|r"
+end
+
+local refreshQueued = false
+local function QueueRefresh()
+  if refreshQueued then return end
+  refreshQueued = true
+  C_Timer.After(0.2, function()
+    refreshQueued = false
+    if window and window:IsShown() then RefreshWindow() end
+  end)
+end
+
+local function AddTooltip(widget, title, text)
+  widget:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(title)
+    GameTooltip:AddLine(text, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  widget:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function CreateWindow()
+  local ok, f = pcall(CreateFrame, "Frame", nil, UIParent, "BasicFrameTemplateWithInset")
+  if not ok or not f then
+    f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    if f.SetBackdrop then
+      f:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile = true, tileSize = 32, edgeSize = 32,
+        insets = { left = 11, right = 12, top = 12, bottom = 11 },
+      })
+    end
+    local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", -4, -4)
+  end
+  _G["DruideMakrosFrame"] = f
+  if UISpecialFrames then table.insert(UISpecialFrames, "DruideMakrosFrame") end -- Esc closes it
+
+  f:SetSize(580, 470)
+  f:SetPoint("CENTER")
+  f:SetFrameStrata("DIALOG")
+  f:SetClampedToScreen(true)
+  f:SetMovable(true)
+  f:EnableMouse(true)
+  f:RegisterForDrag("LeftButton")
+  f:SetScript("OnDragStart", f.StartMoving)
+  f:SetScript("OnDragStop", f.StopMovingOrSizing)
+  f:Hide()
+
+  local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  title:SetPoint("TOP", 0, -6)
+  title:SetText("Druide Makros")
+
+  f.status = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  f.status:SetPoint("TOPLEFT", 18, -36)
+  f.status:SetWidth(544)
+  f.status:SetJustifyH("LEFT")
+
+  -- Left column: actions
+  local actions = {
+    { "Create missing macros", "Makes a macro for every spell you know that doesn't have one yet.",
+      function() Sync(true, false) end },
+    { "Put macros on bars", "Puts every macro on its button on the caster, Cat, Bear and Moonkin bars and Action Bars 2 and 3, and keeps doing it for new spells. Your items, mounts and other macros stay.",
+      function() EnableBars(false) end },
+    { "auto", "Turns automatic placing on the bars on or off for this character.",
+      function() if db.barsEnabled then DisableBars() else EnableBars(false) end end },
+    { "Rename my own macros", "Gives your own macros (e.g. one called f) the name of the spell they cast. Their text stays.",
+      function() RenameOwn() end },
+    { "Remove duplicates", "Removes plain spells the game put on your bars and extra copies of the addon's macros, when the same spell is already on another button you can see in that form. A copy that's the only way to cast a spell in some form stays.",
+      function()
+        local removed = Dedupe(true)
+        if #removed == 0 then Print("No duplicate buttons found.") end
+        ReportRemoved(removed, "duplicate button(s)")
+      end },
+    { "Overwrite bar slots", "Puts the macros on their buttons even where something of yours is.",
+      function() Confirm("Overwrite whatever is on the addon's buttons with its macros?", function() EnableBars(true); RefreshWindow() end) end },
+    { "Reset macro text", "Puts the addon's text back into every macro it manages, including your renamed ones.",
+      function() Confirm("Replace the text of all addon macros with the default text?", function() Sync(true, true); RefreshWindow() end) end },
+    { "Delete addon macros", "Deletes every macro this addon manages, including your renamed ones. Create missing macros brings them back.",
+      function() Confirm("Delete all macros made or renamed by Druide Makros?", function() DeleteAll(); RefreshWindow() end) end },
+    { "Open macro window", "Opens the game's macro window (/m).",
+      function() OpenMacroWindow() end },
+  }
+  local y = -66
+  for _, a in ipairs(actions) do
+    local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    b:SetSize(190, 26)
+    b:SetPoint("TOPLEFT", 16, y)
+    b:SetText(a[1])
+    b:SetScript("OnClick", function()
+      a[3]()
+      RefreshWindow()
+    end)
+    AddTooltip(b, a[1] == "auto" and "Auto-placing" or a[1], a[2])
+    if a[1] == "auto" then f.autoButton = b end
+    y = y - 32
+  end
+
+  local check = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  check:SetSize(24, 24)
+  check:SetPoint("TOPLEFT", 16, y - 6)
+  check:SetScript("OnClick", function(self)
+    store.hideMinimap = not self:GetChecked()
+    if DruideMakrosMinimapButton then
+      if store.hideMinimap then DruideMakrosMinimapButton:Hide() else DruideMakrosMinimapButton:Show() end
+    end
+  end)
+  local checkLabel = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  checkLabel:SetPoint("LEFT", check, "RIGHT", 2, 0)
+  checkLabel:SetText("Show minimap button")
+  f.minimapCheck = check
+
+  -- Right column: every spell in the order you learn it
+  local header = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  header:SetPoint("TOPLEFT", 226, -66)
+  header:SetText("Lvl   Spell                                    Status")
+
+  local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 222, -84)
+  scroll:SetPoint("BOTTOMRIGHT", -34, 16)
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(320, #MACROS * 18)
+  scroll:SetScrollChild(content)
+
+  listRows = {}
+  for i, entry in ipairs(MACROS) do
+    local rowY = -(i - 1) * 18
+    local lvl = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    lvl:SetPoint("TOPLEFT", 4, rowY)
+    lvl:SetWidth(24)
+    lvl:SetJustifyH("RIGHT")
+    lvl:SetText(entry[1])
+    local spell = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    spell:SetPoint("TOPLEFT", 36, rowY)
+    spell:SetWidth(170)
+    spell:SetJustifyH("LEFT")
+    spell:SetText(entry[3])
+    local status = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    status:SetPoint("TOPLEFT", 210, rowY)
+    status:SetWidth(110)
+    status:SetJustifyH("LEFT")
+    listRows[i] = { status = status }
+  end
+
+  f:SetScript("OnShow", function() RefreshWindow() end)
+  f:RegisterEvent("UPDATE_MACROS")
+  f:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
+  f:RegisterEvent("SPELLS_CHANGED")
+  f:SetScript("OnEvent", QueueRefresh)
+  return f
+end
+
+RefreshWindow = function()
+  if not window then return end
+  local known = KnownSpells()
+  local level = UnitLevel("player") or 1
+  local learned, withMacro = 0, 0
+  for i, entry in ipairs(MACROS) do
+    listRows[i].status:SetText(EntryStatus(entry, known, level))
+    if known[entry[3]] then
+      learned = learned + 1
+      if GetMacroIndexByName(NAME[entry[2]]) > 0 then withMacro = withMacro + 1 end
+    end
+  end
+  local auto = db and db.barsEnabled
+  window.status:SetText(("Macros: %d of the %d spells you know have one.      Auto-placing on bars: %s")
+    :format(withMacro, learned, auto and "|cff40ff40On|r" or "|cffff4040Off|r"))
+  window.autoButton:SetText(auto and "Turn auto-placing off" or "Turn auto-placing on")
+  window.minimapCheck:SetChecked(not (store and store.hideMinimap))
+end
+
+local function ToggleWindow()
+  if not IsDruid() then
+    Print("This character is not a druid.")
+    return
+  end
+  if not window then window = CreateWindow() end
+  if window:IsShown() then window:Hide() else window:Show() end
+end
+
+local minimapButton
+local function UpdateMinimapPosition()
+  local angle = math.rad(store.minimapAngle or 200)
+  local radius = (Minimap:GetWidth() / 2) + 5
+  minimapButton:ClearAllPoints()
+  minimapButton:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+end
+
+local function CreateMinimapButton()
+  if minimapButton or not Minimap then return end
+  local b = CreateFrame("Button", "DruideMakrosMinimapButton", Minimap)
+  b:SetSize(31, 31)
+  b:SetFrameStrata("MEDIUM")
+  b:SetFrameLevel(8)
+  b:RegisterForClicks("AnyUp")
+  b:RegisterForDrag("LeftButton")
+  b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+  local background = b:CreateTexture(nil, "BACKGROUND")
+  background:SetSize(20, 20)
+  background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+  background:SetPoint("TOPLEFT", 7, -5)
+  local icon = b:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(17, 17)
+  icon:SetTexture("Interface\\Icons\\ClassIcon_Druid")
+  icon:SetPoint("TOPLEFT", 7, -6)
+  local border = b:CreateTexture(nil, "OVERLAY")
+  border:SetSize(53, 53)
+  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  border:SetPoint("TOPLEFT")
+
+  b:SetScript("OnClick", function() ToggleWindow() end)
+  AddTooltip(b, "Druide Makros", "Click: open or close the window.\nDrag: move this button around the minimap.")
+  b:SetScript("OnDragStart", function(self)
+    GameTooltip:Hide()
+    self:SetScript("OnUpdate", function()
+      local mx, my = Minimap:GetCenter()
+      local cx, cy = GetCursorPosition()
+      local scale = Minimap:GetEffectiveScale()
+      store.minimapAngle = math.deg(atan2(cy / scale - my, cx / scale - mx))
+      UpdateMinimapPosition()
+    end)
+  end)
+  b:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+
+  minimapButton = b
+  UpdateMinimapPosition()
+  if store.hideMinimap then b:Hide() end
+end
+
+---------------------------------------------------------------------------
+-- Events: run at login and whenever your spellbook changes (trainer, talents)
+---------------------------------------------------------------------------
+
+local scheduled = false
+local function Schedule()
+  if scheduled then return end
+  scheduled = true
+  C_Timer.After(2, function()
+    scheduled = false
+    Sync(false, false)
+    if db and db.barsEnabled then
+      if (db.layoutVersion or 1) < LAYOUT_VERSION then
+        MigrateLayout()
+      else
+        PlaceAll(false, false)
+      end
+      ReportRemoved(Dedupe(false), "plain spell button(s) the game added; the macro is already on your bars")
+    end
+  end)
+end
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("SPELLS_CHANGED")
+frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+pcall(frame.RegisterEvent, frame, "SPELL_PUSHED_TO_ACTIONBAR") -- the game put a new spell on a bar
+frame:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then
+    DruideMakrosCharDB = DruideMakrosCharDB or {}
+    db = DruideMakrosCharDB
+    db.placed = db.placed or {}
+    DruideMakrosDB = DruideMakrosDB or {}
+    store = DruideMakrosDB
+    if IsDruid() then CreateMinimapButton() end
+    if IsDruid() and db.barsEnabled then StopAutoPush() end
+    if IsDruid() and not db.barsEnabled and not db.hinted then
+      db.hinted = true
+      C_Timer.After(5, function()
+        Print("Click the druid button on your minimap (or type /dmakros ui) to set up your macros and bars.")
+      end)
+    end
+    Schedule()
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    if pendingAfterCombat then
+      pendingAfterCombat = false
+      Schedule()
+    end
+  else
+    Schedule()
+  end
+end)
+
+---------------------------------------------------------------------------
+-- Slash command
+---------------------------------------------------------------------------
+
+SLASH_DRUIDEMAKROS1 = "/dmakros"
+SlashCmdList["DRUIDEMAKROS"] = function(msg)
+  msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+  if msg == "reset" then
+    Sync(true, true)
+  elseif msg == "delete" then
+    DeleteAll()
+  elseif msg == "bars" then
+    EnableBars(false)
+  elseif msg == "bars force" then
+    EnableBars(true)
+  elseif msg == "bars off" then
+    DisableBars()
+  elseif msg == "rename" then
+    RenameOwn()
+  elseif msg == "ui" then
+    ToggleWindow()
+  elseif msg == "clean" then
+    local removed = Dedupe(true)
+    if #removed == 0 then Print("No duplicate buttons found.") end
+    ReportRemoved(removed, "duplicate button(s)")
+  elseif msg == "minimap" then
+    store.hideMinimap = not store.hideMinimap
+    if minimapButton then
+      if store.hideMinimap then minimapButton:Hide() else minimapButton:Show() end
+    end
+    Print(store.hideMinimap and "Minimap button hidden. /dmakros minimap brings it back."
+      or "Minimap button shown.")
+  elseif msg == "help" then
+    Print("/dmakros ui - open or close the window (same as the minimap button)")
+    Print("/dmakros minimap - hide or show the minimap button")
+    Print("/dmakros - create macros for newly learned spells and list what's missing")
+    Print("/dmakros bars - put the macros on your bars and keep doing it for new spells")
+    Print("/dmakros bars force - same, but overwrite whatever is in those slots")
+    Print("/dmakros bars off - stop placing buttons")
+    Print("/dmakros rename - name your own macros after the spell they cast")
+    Print("/dmakros clean - remove duplicate buttons")
+    Print("/dmakros reset - put the default text back into macros you edited")
+    Print("/dmakros delete - delete every macro this addon created")
+  else
+    Sync(true, false)
+  end
+end
