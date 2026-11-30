@@ -51,7 +51,13 @@ end
 C_Timer = { After = function(_, fn) fn() end }
 SlashCmdList = {}
 function fire(e) frameobj.fn(frameobj, e) end
-function slash(msg) SlashCmdList["DRUIDEMAKROS"](msg) end
+function slash(msg) SlashCmdList["AUTOSETUP"](msg) end
+-- empty action bars: the first login now places buttons by itself
+function HasAction() return false end
+function GetCursorInfo() end
+function PickupMacro() end
+function PlaceAction() end
+function ClearCursor() end
 '''
 lua.execute(stubs)
 lua.execute(src)

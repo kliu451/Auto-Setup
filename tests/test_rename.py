@@ -23,7 +23,7 @@ def chat():
 
 lua.execute('''level = 20
 learn("Zorn","Heilende Berührung","Mal der Wildnis","Mondfeuer","Elunes Licht","Schleichen","Katzengestalt","Schnelligkeit der Natur")
-DruideMakrosCharDB = { barsEnabled = true, placed = {} }''')
+AutoSetupCharDB = { barsEnabled = true, placed = {} }''')
 g.fire("PLAYER_LOGIN"); chat()   # addon creates its macros and puts them on the bars
 print("before:", {s: g.show(s) for s in (10, 61, 5, 81, 66)})
 # Now the user's own macros

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Auto Setup
+## Notes: Sets up your macros, action bars and keys: mouseover macros with Elunes Licht for every druid spell you learn, placed on the bars of every form, with 1-5 Q E R F X C V (also with Shift, Ctrl, Alt). /autosetup
+## Notes-deDE: Richtet Makros, Aktionsleisten und Tasten ein: Mouseover-Makros mit Elunes Licht für jeden gelernten Druidenzauber, auf den Leisten jeder Gestalt, belegt auf 1-5 Q E R F X C V (auch mit Shift, Strg, Alt). /autosetup
+## Version: @project-version@
+## X-Curse-Project-ID: 1842310
+## SavedVariables: AutoSetupDB
+## SavedVariablesPerCharacter: AutoSetupCharDB
+
+AutoSetup.lua

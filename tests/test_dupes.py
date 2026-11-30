@@ -70,8 +70,8 @@ for id_, sl in V1.items():
 lua.execute('slots[5] = {type="spell", name="Mondfeuer"}; slots[30] = {type="spell", name="Dornen"}')
 lua.execute('slots[25] = {type="macro", name="Heil. Berührung"}; slots[26] = {type="macro", name="Verjüngung"}')
 lua.execute('slots[40] = {type="item", name="Ruhestein"}')
-lua.execute('DruideMakrosCharDB = { barsEnabled = true, placed = {} }')
-for id_ in V1: g.DruideMakrosCharDB.placed[id_] = True
+lua.execute('AutoSetupCharDB = { barsEnabled = true, placed = {} }')
+for id_ in V1: g.AutoSetupCharDB.placed[id_] = True
 print("A) BEFORE, duplicates you can see at the same time:")
 for page, d in views(g).items(): print("  ", page, len(d), sorted(d))
 g.fire("PLAYER_LOGIN")
@@ -83,14 +83,14 @@ print("   cat bar       :", [g.show(s) for s in range(73, 85)])
 print("   bear bar      :", [g.show(s) for s in range(97, 109)])
 print("   bar 2         :", [g.show(s) for s in range(61, 73)])
 print("   bar 3         :", [g.show(s) for s in range(49, 61)])
-print("   kept: item@40", g.show(40), "| HB copy@25", g.show(25), "| layoutVersion", g.DruideMakrosCharDB.layoutVersion)
+print("   kept: item@40", g.show(40), "| HB copy@25", g.show(25), "| layoutVersion", g.AutoSetupCharDB.layoutVersion)
 mf = g.macros[g.GetMacroIndexByName("Mondfeuer")].body
 print("   Mondfeuer text upgraded:", "/cancelform [bonusbar:1/2/3]" in mf)
 
 # ---------- B) Fresh level 1 -> 20, the game pushes plain spells onto bar 1 on every level ----------
 lua = fresh(); g = lua.globals()
 lua.execute('level = 1 learn("Zorn","Heilende Berührung","Mal der Wildnis","Elunes Licht") slots[1]={type="spell",name="Zorn"} slots[2]={type="spell",name="Heilende Berührung"}')
-lua.execute("DruideMakrosCharDB = nil"); g.fire("PLAYER_LOGIN"); chat(lua)
+lua.execute("AutoSetupCharDB = nil"); g.fire("PLAYER_LOGIN"); chat(lua)
 g.slash("bars"); chat(lua)
 for lvl, new in [(4, ["Mondfeuer","Verjüngung"]), (10, ["Dornen","Bärengestalt","Knurren","Zermalmen"]), (12, ["Nachwachsen"]), (20, ["Katzengestalt","Klaue","Sternenfeuer"])]:
     lua.execute(f"level = {lvl}")

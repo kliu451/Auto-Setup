@@ -1,4 +1,4 @@
-package-as: DruideMakros
+package-as: AutoSetup
 
 manual-changelog:
   filename: CHANGELOG.md

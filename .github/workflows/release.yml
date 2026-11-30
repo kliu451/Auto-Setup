@@ -1,7 +1,8 @@
 # Pushing a tag like v1.7.0 tests the addon, builds the zip and uploads it to
-# CurseForge as a WoW Forever file (the TOC's "## Interface: 16001").
+# CurseForge as a WoW Forever file (the packager maps "## Interface: 16001" to
+# the game type "forever").
 # Needs the repository secret CF_API_KEY (your CurseForge API token) and
-# "## X-Curse-Project-ID: <id>" in DruideMakros.toc.
+# "## X-Curse-Project-ID: <id>" in AutoSetup.toc.
 name: Release to CurseForge
 
 on:
@@ -24,6 +25,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check the CurseForge setup
+        run: |
+          if ! grep -Eq '^## X-Curse-Project-ID: *[0-9]+' AutoSetup.toc; then
+            echo "::error::AutoSetup.toc has no '## X-Curse-Project-ID: <id>' line. Add the id from your CurseForge project page."
+            exit 1
+          fi
+          if [ -z "$CF_API_TOKEN" ]; then
+            echo "::error::The repository secret CF_API_KEY is missing. Add your CurseForge API token under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -31,12 +43,7 @@ jobs:
       - name: Test the addon in a simulated game
         run: |
           pip install lupa
-          python -I tests/test_addon.py DruideMakros.lua
-          python -I tests/test_bars.py DruideMakros.lua
-          python -I tests/test_names.py DruideMakros.lua tests/test_bars.py
-          python -I tests/test_rename.py DruideMakros.lua tests/test_bars.py
-          python -I tests/test_ui.py DruideMakros.lua tests/test_bars.py
-          python -I tests/test_dupes.py DruideMakros.lua tests/test_bars.py
+          python -I tests/run_all.py
 
       - name: Package and upload
         uses: BigWigsMods/packager@v2

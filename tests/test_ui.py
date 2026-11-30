@@ -61,11 +61,11 @@ for template_ok in (True, False):
     lua.execute('slots[1] = {type="spell", name="Zorn"}')
     g.fire("PLAYER_LOGIN")
     print("login:", chat())
-    mm = g.DruideMakrosMinimapButton
+    mm = g.AutoSetupMinimapButton
     print("minimap button:", mm is not None, "point:", list(mm._point.values()) if mm else None)
     mm._scripts.OnClick(mm, "LeftButton")
-    win = g.DruideMakrosFrame
-    print("window shown:", win._shown, "| Esc closes:", "DruideMakrosFrame" in list(g.UISpecialFrames.values()))
+    win = g.AutoSetupFrame
+    print("window shown:", win._shown, "| Esc closes:", "AutoSetupFrame" in list(g.UISpecialFrames.values()))
     print("status:", win.status._text)
     rows = lua.eval("(function() local t = {} for _, w in ipairs(all) do if w._kind == 'FontString' and type(w._text) == 'string' and w._text:find('|c', 1, true) then t[#t+1] = w._text end end return t end)()")
     print("first rows:", list(rows.values())[:6])
@@ -76,12 +76,17 @@ for template_ok in (True, False):
     g.click("Create missing macros"); print("create:", chat()[:1])
     g.click("Rename my own macros"); print("rename:", chat())
     g.click("Open macro window"); print("macro window opened:", g.macroFrameOpened)
+    assert win.keysButton._text == "Restore my old keys", win.keysButton._text
+    g.click("Restore my old keys"); print("keys undo:", chat(), "| Q:", g.bindings["Q"])
+    assert win.keysButton._text == "Set up keybinds" and g.bindings["Q"] == "STRAFELEFT"
+    g.click("Set up keybinds"); print("keys again:", chat()[:1], "| Q:", g.bindings["Q"])
+    assert win.keysButton._text == "Restore my old keys" and g.bindings["Q"] == "ACTIONBUTTON6"
     # Hide minimap via checkbox, then drag the button
     check = win.minimapCheck; check._checked = False; check._scripts.OnClick(check)
-    print("minimap hidden:", g.DruideMakrosDB.hideMinimap, mm._shown)
+    print("minimap hidden:", g.AutoSetupDB.hideMinimap, mm._shown)
     g.slash("minimap"); print("slash minimap:", chat(), mm._shown)
     mm._scripts.OnDragStart(mm); mm._scripts.OnUpdate(mm); mm._scripts.OnDragStop(mm)
-    print("dragged angle:", round(g.DruideMakrosDB.minimapAngle, 1), "OnUpdate cleared:", mm._scripts.OnUpdate is None)
+    print("dragged angle:", round(g.AutoSetupDB.minimapAngle, 1), "OnUpdate cleared:", mm._scripts.OnUpdate is None)
     lua.execute('learn("Dornen") level = 6'); g.fire("SPELLS_CHANGED"); g.fire("UPDATE_MACROS"); chat()
     print("after learning Dornen:", win.status._text)
     g.slash("ui"); print("slash ui toggles:", win._shown)

@@ -34,7 +34,7 @@ CreateMacro("DM HeilBeruehr", 134400, "old body", true)
 CreateMacro("DM DemoGebr", 134400, "old demo", true)
 CreateMacro("f", 134400, "/say my own macro", true)
 slots[1] = {type="macro", name="DM Zorn"}; slots[61] = {type="macro", name="DM HeilBeruehr"}; slots[5] = {type="macro", name="f"}
-DruideMakrosCharDB = { barsEnabled = true, placed = { ["DM Zorn"] = true, ["DM HeilBeruehr"] = true } }''')
+AutoSetupCharDB = { barsEnabled = true, placed = { ["DM Zorn"] = true, ["DM HeilBeruehr"] = true } }''')
 g.fire("PLAYER_LOGIN")
 for line in chat(): print("login:", line)
 print("macros now:", [m.name for m in g.macros.values()])

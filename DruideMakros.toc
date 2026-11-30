@@ -1,8 +1,0 @@
-## Interface: 16001
-## Title: Druide Makros
-## Notes: Legt deutsche Mouseover-Makros mit Elunes Licht für jeden gelernten Druidenzauber an und legt sie auf die Aktionsleisten jeder Gestalt. /dmakros
-## Version: @project-version@
-## SavedVariables: DruideMakrosDB
-## SavedVariablesPerCharacter: DruideMakrosCharDB
-
-DruideMakros.lua

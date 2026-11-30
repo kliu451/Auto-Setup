@@ -1,0 +1,24 @@
+# Runs the tests on every push and pull request, so a broken build shows up
+# before you tag a release.
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the addon in a simulated game
+        run: |
+          pip install lupa
+          python -I tests/run_all.py

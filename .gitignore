@@ -1,3 +1,5 @@
 bodies.txt
 .release/
 __pycache__/
+*.zip
+.DS_Store
